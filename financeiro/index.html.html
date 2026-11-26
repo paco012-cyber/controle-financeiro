@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Financeiro Pessoal</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter para estética limpa estilo Notion -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        notion: {
+                            bg: '#FBFBFA',
+                            card: '#FFFFFF',
+                            border: '#E5E7EB',
+                            hover: '#F3F4F6',
+                            text: '#37352F',
+                            muted: '#787774',
+                            sage: '#2E6F40',
+                            sageBg: '#EDF5F0',
+                            slate: '#334155',
+                            slateBg: '#F1F5F9',
+                            amber: '#9A6700',
+                            amberBg: '#FEF7E0',
+                            rose: '#9F1239',
+                            roseBg: '#FFF1F2',
+                            blue: '#1D4ED8',
+                            blueBg: '#EFF6FF'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-notion-bg text-notion-text font-sans antialiased min-h-screen pb-16">
+
+    <!-- Barra Superior Minimalista -->
+    <header class="sticky top-0 z-30 bg-notion-bg/90 backdrop-blur-md border-b border-notion-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl select-none" aria-hidden="true">📒</span>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-notion-text leading-tight">Controle Financeiro Pessoal</h1>
+                    <p class="text-xs text-notion-muted flex items-center gap-1.5 mt-0.5">
+                        <span id="save-indicator" class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="save-status">Salvo automaticamente no navegador</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Ações Discretas de Backup e Limpeza -->
+            <div class="flex items-center gap-2 text-xs">
+                <button type="button" onclick="exportData()" class="px-3 py-1.5 rounded-lg border border-notion-border bg-white hover:bg-notion-hover text-notion-text font-medium transition-colors flex items-center gap-1.5 shadow-2xs" title="Baixar cópia de segurança em JSON">
+                    <span>⬇️</span>
+                    <span class="hidden sm:inline">Exportar Backup</span>
+                </button>
+                <label class="px-3 py-1.5 rounded-lg border border-notion-border bg-white hover:bg-notion-hover text-notion-text font-medium transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs" title="Restaurar arquivo JSON">
+                    <span>⬆️</span>
+                    <span class="hidden sm:inline">Importar</span>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                </label>
+                <button type="button" onclick="openConfirmModal()" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 font-medium transition-colors flex items-center gap-1.5 shadow-2xs" title="Apagar todos os registros">
+                    <span>🗑️</span>
+                    <span class="hidden sm:inline">Limpar Tudo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-10">
+
+        <!-- =====================================================================
+             6. 📊 RESUMO FINANCEIRO (No início da página conforme solicitado)
+        ====================================================================== -->
+        <section id="sec-resumo" aria-labelledby="title-resumo" class="space-y-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-notion-border pb-2">
+                <h2 id="title-resumo" class="text-lg font-semibold flex items-center gap-2">
+                    <span>📊</span>
+                    <span>Resumo financeiro</span>
+                </h2>
+                <span class="text-xs text-notion-muted">Atualizado automaticamente em tempo real • Regra 60% Guardar / 40% Disponível</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Card 1: Total de Entradas -->
+                <div class="bg-notion-card border border-notion-border rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-muted">Total de entradas</span>
+                        <span class="text-base">💰</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-entradas" class="text-2xl font-bold text-notion-text tabular-nums">R$ 0,00</p>
+                        <p id="summary-entradas-sub" class="text-xs text-notion-muted mt-1">Apenas status "Recebido"</p>
+                    </div>
+                </div>
+
+                <!-- Card 2: Total Destinado a Guardar (60%) -->
+                <div class="bg-notion-sageBg/60 border border-emerald-200/80 rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-sage">Total destinado a guardar (60%)</span>
+                        <span class="text-base">🔒</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-guardar" class="text-2xl font-bold text-notion-sage tabular-nums">R$ 0,00</p>
+                        <p class="text-xs text-emerald-800/75 mt-1">Reserva automática de 60%</p>
+                    </div>
+                </div>
+
+                <!-- Card 3: Total Disponível (40%) -->
+                <div class="bg-notion-blueBg/60 border border-blue-200/80 rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-blue">Total disponível (40%)</span>
+                        <span class="text-base">✨</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-disponivel" class="text-2xl font-bold text-notion-blue tabular-nums">R$ 0,00</p>
+                        <p class="text-xs text-blue-800/75 mt-1">Livre para uso (40%)</p>
+                    </div>
+                </div>
+
+                <!-- Card 4: Total de Gastos -->
+                <div class="bg-notion-card border border-notion-border rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-muted">Total de gastos</span>
+                        <span class="text-base">💸</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-gastos" class="text-2xl font-bold text-notion-rose tabular-nums">R$ 0,00</p>
+                        <p class="text-xs text-notion-muted mt-1">Soma das despesas registradas</p>
+                    </div>
+                </div>
+
+                <!-- Card 5: Total Mensal de Assinaturas -->
+                <div class="bg-notion-card border border-notion-border rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-muted">Total mensal de assinaturas</span>
+                        <span class="text-base">📅</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-assinaturas" class="text-2xl font-bold text-notion-text tabular-nums">R$ 0,00</p>
+                        <p id="summary-assinaturas-anual" class="text-xs text-notion-muted mt-1">Anual estimado: R$ 0,00</p>
+                    </div>
+                </div>
+
+                <!-- Card 6: Total de Dinheiro nas Contas -->
+                <div class="bg-notion-slateBg/80 border border-slate-300/80 rounded-xl p-4 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium uppercase tracking-wider text-notion-slate">Dinheiro registrado nas contas</span>
+                        <span class="text-base">🏦</span>
+                    </div>
+                    <div class="mt-2">
+                        <p id="summary-contas" class="text-2xl font-bold text-notion-slate tabular-nums">R$ 0,00</p>
+                        <p class="text-xs text-slate-600 mt-1">Soma independente dos seus saldos</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             1. 💰 ENTRADAS DE DINHEIRO
+        ====================================================================== -->
+        <section id="sec-entradas" aria-labelledby="title-entradas" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notion-border pb-2">
+                <div>
+                    <h2 id="title-entradas" class="text-lg font-semibold flex items-center gap-2">
+                        <span>💰</span>
+                        <span>Entradas de dinheiro</span>
+                    </h2>
+                    <p class="text-xs text-notion-muted">Regra automática: 60% separado para guardar e 40% disponível para uso.</p>
+                </div>
+                <button type="button" onclick="addRow('entradas')" class="px-3.5 py-2 rounded-lg bg-notion-text hover:bg-neutral-800 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs">
+                    <span>+</span>
+                    <span>Nova entrada</span>
+                </button>
+            </div>
+
+            <div class="bg-notion-card border border-notion-border rounded-xl shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[820px]">
+                        <thead>
+                            <tr class="border-b border-notion-border bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-notion-muted">
+                                <th class="py-3 px-3.5">Nome / Descrição</th>
+                                <th class="py-3 px-3 w-36">Data</th>
+                                <th class="py-3 px-3 w-40">Origem</th>
+                                <th class="py-3 px-3 w-36">Valor recebido</th>
+                                <th class="py-3 px-3 w-36 bg-emerald-50/40 text-notion-sage">Guardar (60%)</th>
+                                <th class="py-3 px-3 w-36 bg-blue-50/40 text-notion-blue">Disponível (40%)</th>
+                                <th class="py-3 px-3 w-36">Status</th>
+                                <th class="py-3 px-2 w-10 text-center" aria-label="Ações"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-entradas" class="divide-y divide-notion-border text-sm">
+                            <!-- Linhas geradas dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Estado vazio -->
+                <div id="empty-entradas" class="hidden py-8 px-4 text-center">
+                    <p class="text-sm text-notion-muted">Nenhuma entrada registrada ainda.</p>
+                    <button type="button" onclick="addRow('entradas')" class="mt-2 text-xs font-medium text-notion-text underline hover:text-neutral-600">+ Adicionar primeira entrada</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             2. 🎨 CONTROLE DE COMISSÕES
+        ====================================================================== -->
+        <section id="sec-comissoes" aria-labelledby="title-comissoes" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notion-border pb-2">
+                <div>
+                    <h2 id="title-comissoes" class="text-lg font-semibold flex items-center gap-2">
+                        <span>🎨</span>
+                        <span>Controle de comissões</span>
+                    </h2>
+                    <p class="text-xs text-notion-muted">Área exclusiva para fichas de RPG e trabalhos artísticos.</p>
+                </div>
+                <button type="button" onclick="addRow('comissoes')" class="px-3.5 py-2 rounded-lg bg-notion-text hover:bg-neutral-800 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs">
+                    <span>+</span>
+                    <span>Nova comissão</span>
+                </button>
+            </div>
+
+            <!-- Indicadores exclusivos da área de comissões -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-notion-card border border-notion-border rounded-xl px-4 py-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-medium uppercase tracking-wider text-notion-muted block">Total recebido em comissões</span>
+                        <span id="comissoes-total-recebido" class="text-lg font-bold text-notion-text tabular-nums">R$ 0,00</span>
+                    </div>
+                    <span class="text-xs text-notion-muted bg-neutral-100 px-2 py-1 rounded-md">Concluídas</span>
+                </div>
+                <div class="bg-notion-sageBg/50 border border-emerald-200/70 rounded-xl px-4 py-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-medium uppercase tracking-wider text-notion-sage block">Total que devo guardar (60%)</span>
+                        <span id="comissoes-total-guardar" class="text-lg font-bold text-notion-sage tabular-nums">R$ 0,00</span>
+                    </div>
+                    <span class="text-xs font-medium text-notion-sage bg-emerald-100/70 px-2 py-1 rounded-md">60%</span>
+                </div>
+                <div class="bg-notion-blueBg/50 border border-blue-200/70 rounded-xl px-4 py-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-medium uppercase tracking-wider text-notion-blue block">Total disponível para uso (40%)</span>
+                        <span id="comissoes-total-disponivel" class="text-lg font-bold text-notion-blue tabular-nums">R$ 0,00</span>
+                    </div>
+                    <span class="text-xs font-medium text-notion-blue bg-blue-100/70 px-2 py-1 rounded-md">40%</span>
+                </div>
+            </div>
+
+            <div class="bg-notion-card border border-notion-border rounded-xl shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[860px]">
+                        <thead>
+                            <tr class="border-b border-notion-border bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-notion-muted">
+                                <th class="py-3 px-3.5">Pedido ou Cliente</th>
+                                <th class="py-3 px-3 w-36">Data</th>
+                                <th class="py-3 px-3 w-44">Tipo de comissão</th>
+                                <th class="py-3 px-3 w-36">Valor recebido</th>
+                                <th class="py-3 px-3 w-36 bg-emerald-50/40 text-notion-sage">60% para guardar</th>
+                                <th class="py-3 px-3 w-36 bg-blue-50/40 text-notion-blue">40% disponível</th>
+                                <th class="py-3 px-3 w-40">Status</th>
+                                <th class="py-3 px-2 w-10 text-center" aria-label="Ações"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-comissoes" class="divide-y divide-notion-border text-sm">
+                            <!-- Linhas geradas dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-comissoes" class="hidden py-8 px-4 text-center">
+                    <p class="text-sm text-notion-muted">Nenhuma comissão registrada ainda.</p>
+                    <button type="button" onclick="addRow('comissoes')" class="mt-2 text-xs font-medium text-notion-text underline hover:text-neutral-600">+ Registrar primeira comissão</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             3. 📅 ASSINATURAS E PAGAMENTOS RECORRENTES
+        ====================================================================== -->
+        <section id="sec-assinaturas" aria-labelledby="title-assinaturas" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notion-border pb-2">
+                <div>
+                    <h2 id="title-assinaturas" class="text-lg font-semibold flex items-center gap-2">
+                        <span>📅</span>
+                        <span>Assinaturas e pagamentos recorrentes</span>
+                    </h2>
+                    <p class="text-xs text-notion-muted">Apenas assinaturas com status "Ativa" entram no cálculo mensal e anual.</p>
+                </div>
+                <button type="button" onclick="addRow('assinaturas')" class="px-3.5 py-2 rounded-lg bg-notion-text hover:bg-neutral-800 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs">
+                    <span>+</span>
+                    <span>Nova assinatura</span>
+                </button>
+            </div>
+
+            <div class="bg-notion-card border border-notion-border rounded-xl shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[720px]">
+                        <thead>
+                            <tr class="border-b border-notion-border bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-notion-muted">
+                                <th class="py-3 px-3.5">Nome da assinatura</th>
+                                <th class="py-3 px-3 w-36">Valor mensal</th>
+                                <th class="py-3 px-3 w-40">Data de cobrança</th>
+                                <th class="py-3 px-3 w-44">Categoria</th>
+                                <th class="py-3 px-3 w-36">Status</th>
+                                <th class="py-3 px-2 w-10 text-center" aria-label="Ações"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-assinaturas" class="divide-y divide-notion-border text-sm">
+                            <!-- Linhas geradas dinamicamente via JS -->
+                        </tbody>
+                        <tfoot class="bg-neutral-50/90 border-t border-notion-border text-xs">
+                            <tr>
+                                <td colspan="6" class="py-3 px-4">
+                                    <div class="flex flex-wrap items-center justify-end gap-6">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-notion-muted font-medium">Total gasto mensalmente:</span>
+                                            <span id="assinaturas-total-mensal" class="text-sm font-bold text-notion-text tabular-nums">R$ 0,00</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-notion-muted font-medium">Total gasto anualmente:</span>
+                                            <span id="assinaturas-total-anual" class="text-sm font-bold text-notion-slate tabular-nums">R$ 0,00</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div id="empty-assinaturas" class="hidden py-8 px-4 text-center">
+                    <p class="text-sm text-notion-muted">Nenhuma assinatura cadastrada.</p>
+                    <button type="button" onclick="addRow('assinaturas')" class="mt-2 text-xs font-medium text-notion-text underline hover:text-neutral-600">+ Adicionar primeira assinatura</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             4. 💸 SAÍDAS E GASTOS
+        ====================================================================== -->
+        <section id="sec-gastos" aria-labelledby="title-gastos" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notion-border pb-2">
+                <div>
+                    <h2 id="title-gastos" class="text-lg font-semibold flex items-center gap-2">
+                        <span>💸</span>
+                        <span>Saídas e gastos</span>
+                    </h2>
+                    <p class="text-xs text-notion-muted">Registre despesas fixas e variáveis para acompanhar suas saídas.</p>
+                </div>
+                <button type="button" onclick="addRow('gastos')" class="px-3.5 py-2 rounded-lg bg-notion-text hover:bg-neutral-800 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs">
+                    <span>+</span>
+                    <span>Novo gasto</span>
+                </button>
+            </div>
+
+            <div class="bg-notion-card border border-notion-border rounded-xl shadow-2xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead>
+                            <tr class="border-b border-notion-border bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-notion-muted">
+                                <th class="py-3 px-3.5">Nome do gasto</th>
+                                <th class="py-3 px-3 w-36">Data</th>
+                                <th class="py-3 px-3 w-44">Categoria</th>
+                                <th class="py-3 px-3 w-36">Valor</th>
+                                <th class="py-3 px-3 w-36">Tipo</th>
+                                <th class="py-3 px-2 w-10 text-center" aria-label="Ações"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-gastos" class="divide-y divide-notion-border text-sm">
+                            <!-- Linhas geradas dinamicamente via JS -->
+                        </tbody>
+                        <tfoot class="bg-neutral-50/90 border-t border-notion-border text-xs">
+                            <tr>
+                                <td colspan="6" class="py-3 px-4">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <span class="text-notion-muted font-medium">Total de gastos registrados:</span>
+                                        <span id="gastos-total" class="text-sm font-bold text-notion-rose tabular-nums">R$ 0,00</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div id="empty-gastos" class="hidden py-8 px-4 text-center">
+                    <p class="text-sm text-notion-muted">Nenhum gasto registrado ainda.</p>
+                    <button type="button" onclick="addRow('gastos')" class="mt-2 text-xs font-medium text-notion-text underline hover:text-neutral-600">+ Registrar primeiro gasto</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             5. 🏦 MEU DINHEIRO TOTAL
+        ====================================================================== -->
+        <section id="sec-contas" aria-labelledby="title-contas" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-notion-border pb-2">
+                <div>
+                    <h2 id="title-contas" class="text-lg font-semibold flex items-center gap-2">
+                        <span>🏦</span>
+                        <span>Meu dinheiro total</span>
+                    </h2>
+                    <p class="text-xs text-notion-muted">Saldo atual independente em cada conta ou local (atualize manualmente sempre que desejar).</p>
+                </div>
+                <button type="button" onclick="addRow('contas')" class="px-3.5 py-2 rounded-lg bg-notion-text hover:bg-neutral-800 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-2xs">
+                    <span>+</span>
+                    <span>Novo local / conta</span>
+                </button>
+            </div>
+
+            <div class="bg-notion-card border border-notion-border rounded-xl shadow-2xs overflow-hidden max-w-3xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[440px]">
+                        <thead>
+                            <tr class="border-b border-notion-border bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-notion-muted">
+                                <th class="py-3 px-4">Conta, banco ou local onde o dinheiro está guardado</th>
+                                <th class="py-3 px-4 w-44">Valor atual</th>
+                                <th class="py-3 px-2 w-10 text-center" aria-label="Ações"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-contas" class="divide-y divide-notion-border text-sm">
+                            <!-- Linhas geradas dinamicamente via JS -->
+                        </tbody>
+                        <tfoot class="bg-notion-slateBg/70 border-t border-notion-border">
+                            <tr>
+                                <td class="py-3.5 px-4 text-xs font-semibold uppercase tracking-wider text-notion-slate">Total Geral nas Contas</td>
+                                <td class="py-3.5 px-4 text-base font-bold text-notion-slate tabular-nums" id="contas-total-geral">R$ 0,00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div id="empty-contas" class="hidden py-8 px-4 text-center">
+                    <p class="text-sm text-notion-muted">Nenhuma conta ou local cadastrado ainda (ex: Conta bancária, Carteira, Reserva financeira).</p>
+                    <button type="button" onclick="addRow('contas')" class="mt-2 text-xs font-medium text-notion-text underline hover:text-neutral-600">+ Adicionar primeira conta ou local</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast de Notificação Discreto -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-notion-text text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg">
+        Mensagem
+    </div>
+
+    <!-- Modal de Confirmação Personalizado (Substitui confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-xs p-4">
+        <div class="bg-white border border-notion-border rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="space-y-1.5">
+                <h3 class="text-base font-semibold text-notion-text">Limpar todos os registros?</h3>
+                <p class="text-xs text-notion-muted leading-relaxed">
+                    Esta ação apagará todas as entradas, comissões, assinaturas, gastos e saldos de contas salvos neste navegador. Recomendamos exportar um backup antes.
+                </p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-lg border border-notion-border bg-white hover:bg-notion-hover text-xs font-medium text-notion-text transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" onclick="clearAllData()" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors">
+                    Sim, limpar tudo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ESTADO GLOBAL E PERSISTÊNCIA (localStorage)
+         * Inicia completamente limpo sem dados falsos permanentes, conforme solicitado.
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'controle_financeiro_pessoal_v1';
+
+        const defaultState = {
+            entradas: [],
+            comissoes: [],
+            assinaturas: [],
+            gastos: [],
+            contas: []
+        };
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(defaultState);
+                const parsed = JSON.parse(raw);
+                return {
+                    entradas: Array.isArray(parsed.entradas) ? parsed.entradas : [],
+                    comissoes: Array.isArray(parsed.comissoes) ? parsed.comissoes : [],
+                    assinaturas: Array.isArray(parsed.assinaturas) ? parsed.assinaturas : [],
+                    gastos: Array.isArray(parsed.gastos) ? parsed.gastos : [],
+                    contas: Array.isArray(parsed.contas) ? parsed.contas : []
+                };
+            } catch (err) {
+                console.error('Erro ao carregar dados do localStorage:', err);
+                return structuredClone(defaultState);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                flashSaveIndicator();
+            } catch (err) {
+                console.error('Erro ao salvar dados:', err);
+                showToast('Erro ao salvar no navegador.');
+            }
+        }
+
+        function flashSaveIndicator() {
+            const dot = document.getElementById('save-indicator');
+            const text = document.getElementById('save-status');
+            if (!dot || !text) return;
+            dot.classList.remove('bg-emerald-500');
+            dot.classList.add('bg-amber-400');
+            text.textContent = 'Salvando...';
+            clearTimeout(window._saveTimer);
+            window._saveTimer = setTimeout(() => {
+                dot.classList.remove('bg-amber-400');
+                dot.classList.add('bg-emerald-500');
+                text.textContent = 'Salvo automaticamente';
+            }, 350);
+        }
+
+        /**
+         * ============================================================================
+         * UTILITÁRIOS DE FORMATAÇÃO E SEGURANÇA
+         * ============================================================================
+         */
+        const brlFormatter = new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        });
+
+        function formatBRL(value) {
+            const num = Number(value);
+            if (isNaN(num)) return 'R$ 0,00';
+            return brlFormatter.format(num);
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function escapeAttr(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('translate-y-16', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-16', 'opacity-0');
+            }, 2800);
+        }
+
+        /**
+         * ============================================================================
+         * MANIPULAÇÃO DE LINHAS (CRUD INLINE)
+         * ============================================================================
+         */
+        function addRow(section) {
+            const id = generateId();
+            const today = getTodayISO();
+
+            if (section === 'entradas') {
+                appState.entradas.push({
+                    id,
+                    descricao: '',
+                    data: today,
+                    origem: 'Comissão',
+                    valor: '',
+                    status: 'Recebido'
+                });
+            } else if (section === 'comissoes') {
+                appState.comissoes.push({
+                    id,
+                    cliente: '',
+                    data: today,
+                    tipo: '',
+                    valor: '',
+                    status: 'Pendente'
+                });
+            } else if (section === 'assinaturas') {
+                appState.assinaturas.push({
+                    id,
+                    nome: '',
+                    valor: '',
+                    cobranca: '',
+                    categoria: 'Software',
+                    status: 'Ativa'
+                });
+            } else if (section === 'gastos') {
+                appState.gastos.push({
+                    id,
+                    nome: '',
+                    data: today,
+                    categoria: 'Outros',
+                    valor: '',
+                    tipo: 'Variável'
+                });
+            } else if (section === 'contas') {
+                appState.contas.push({
+                    id,
+                    nome: '',
+                    valor: ''
+                });
+            }
+
+            saveState();
+            renderSection(section);
+            updateCalculations();
+
+            // Foca automaticamente no primeiro input da nova linha
+            requestAnimationFrame(() => {
+                const tbody = document.getElementById(`tbody-${section}`);
+                if (tbody && tbody.lastElementChild) {
+                    const firstInput = tbody.lastElementChild.querySelector('input');
+                    if (firstInput) firstInput.focus();
+                }
+            });
+        }
+
+        function updateField(section, id, field, rawValue) {
+            const list = appState[section];
+            if (!list) return;
+            const item = list.find(entry => entry.id === id);
+            if (!item) return;
+
+            if (field === 'valor') {
+                item.valor = rawValue === '' ? '' : parseFloat(rawValue);
+            } else {
+                item[field] = rawValue;
+            }
+
+            saveState();
+
+            // Atualiza cálculos automáticos da própria linha (60% / 40%) sem perder foco
+            if (section === 'entradas' && field === 'valor') {
+                const val = parseFloat(item.valor) || 0;
+                const rowEl = document.querySelector(`tr[data-id="${id}"]`);
+                if (rowEl) {
+                    rowEl.querySelector('.cell-guardar').textContent = formatBRL(val * 0.60);
+                    rowEl.querySelector('.cell-disponivel').textContent = formatBRL(val * 0.40);
+                }
+            } else if (section === 'comissoes' && field === 'valor') {
+                const val = parseFloat(item.valor) || 0;
+                const rowEl = document.querySelector(`tr[data-id="${id}"]`);
+                if (rowEl) {
+                    rowEl.querySelector('.cell-guardar').textContent = formatBRL(val * 0.60);
+                    rowEl.querySelector('.cell-disponivel').textContent = formatBRL(val * 0.40);
+                }
+            }
+
+            // Reestiliza badges de select se o status/tipo mudou
+            if (field === 'status' || field === 'tipo' || field === 'origem') {
+                renderSection(section);
+            }
+
+            updateCalculations();
+        }
+
+        function removeRow(section, id) {
+            appState[section] = appState[section].filter(item => item.id !== id);
+            saveState();
+            renderSection(section);
+            updateCalculations();
+        }
+
+        /**
+         * ============================================================================
+         * ESTILOS DE BADGES PARA SELECTS (ESTILO NOTION)
+         * ============================================================================
+         */
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Recebido':
+                case 'Concluído':
+                case 'Ativa':
+                    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                case 'Em andamento':
+                    return 'bg-blue-50 text-blue-700 border-blue-200';
+                case 'Pendente':
+                    return 'bg-amber-50 text-amber-800 border-amber-200';
+                case 'Cancelada':
+                    return 'bg-rose-50 text-rose-700 border-rose-200';
+                default:
+                    return 'bg-neutral-100 text-neutral-700 border-neutral-200';
+            }
+        }
+
+        function getTipoBadgeClasses(tipo) {
+            return tipo === 'Fixo'
+                ? 'bg-slate-100 text-slate-700 border-slate-200'
+                : 'bg-amber-50/80 text-amber-800 border-amber-200/80';
+        }
+
+        /**
+         * ============================================================================
+         * RENDERIZAÇÃO DAS TABELAS
+         * ============================================================================
+         */
+        function renderAll() {
+            renderSection('entradas');
+            renderSection('comissoes');
+            renderSection('assinaturas');
+            renderSection('gastos');
+            renderSection('contas');
+            updateCalculations();
+        }
+
+        function renderSection(section) {
+            const tbody = document.getElementById(`tbody-${section}`);
+            const emptyState = document.getElementById(`empty-${section}`);
+            const items = appState[section] || [];
+
+            if (items.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (section === 'entradas') {
+                tbody.innerHTML = items.map(item => {
+                    const numVal = parseFloat(item.valor) || 0;
+                    const guardar = numVal * 0.60;
+                    const disponivel = numVal * 0.40;
+                    const badgeClass = getStatusBadgeClasses(item.status);
+
+                    return `
+                        <tr data-id="${item.id}" class="hover:bg-neutral-50/80 transition-colors group">
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.descricao)}" placeholder="Ex: Pagamento comissão..."
+                                    oninput="updateField('entradas', '${item.id}', 'descricao', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="date" value="${escapeAttr(item.data)}"
+                                    onchange="updateField('entradas', '${item.id}', 'data', this.value)"
+                                    class="w-full px-2 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text">
+                            </td>
+                            <td class="p-1.5">
+                                <select onchange="updateField('entradas', '${item.id}', 'origem', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md border border-notion-border bg-neutral-50 text-xs font-medium text-notion-text focus:outline-none focus:ring-2 focus:ring-neutral-300 cursor-pointer">
+                                    <option value="Comissão" ${item.origem === 'Comissão' ? 'selected' : ''}>🎨 Comissão</option>
+                                    <option value="Outro trabalho" ${item.origem === 'Outro trabalho' ? 'selected' : ''}>💼 Outro trabalho</option>
+                                    <option value="Outros" ${item.origem === 'Outros' ? 'selected' : ''}>📦 Outros</option>
+                                </select>
+                            </td>
+                            <td class="p-1.5">
+                                <div class="relative flex items-center">
+                                    <span class="absolute left-2.5 text-xs text-notion-muted pointer-events-none">R$</span>
+                                    <input type="number" step="0.01" min="0" value="${item.valor === '' ? '' : item.valor}" placeholder="0,00"
+                                        oninput="updateField('entradas', '${item.id}', 'valor', this.value)"
+                                        class="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-right font-medium tabular-nums">
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 bg-emerald-50/30 font-semibold text-notion-sage tabular-nums text-right cell-guardar">
+                                ${formatBRL(guardar)}
+                            </td>
+                            <td class="px-3 py-2 bg-blue-50/30 font-semibold text-notion-blue tabular-nums text-right cell-disponivel">
+                                ${formatBRL(disponivel)}
+                            </td>
+                            <td class="p-1.5">
+                                <select onchange="updateField('entradas', '${item.id}', 'status', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-full border text-xs font-medium focus:outline-none cursor-pointer ${badgeClass}">
+                                    <option value="Recebido" ${item.status === 'Recebido' ? 'selected' : ''}>Recebido</option>
+                                    <option value="Pendente" ${item.status === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                                </select>
+                            </td>
+                            <td class="p-1.5 text-center">
+                                <button type="button" onclick="removeRow('entradas', '${item.id}')" title="Remover linha"
+                                    class="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    ✕
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (section === 'comissoes') {
+                tbody.innerHTML = items.map(item => {
+                    const numVal = parseFloat(item.valor) || 0;
+                    const guardar = numVal * 0.60;
+                    const disponivel = numVal * 0.40;
+                    const badgeClass = getStatusBadgeClasses(item.status);
+
+                    return `
+                        <tr data-id="${item.id}" class="hover:bg-neutral-50/80 transition-colors">
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.cliente)}" placeholder="Ex: Cliente / Personagem RPG..."
+                                    oninput="updateField('comissoes', '${item.id}', 'cliente', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="date" value="${escapeAttr(item.data)}"
+                                    onchange="updateField('comissoes', '${item.id}', 'data', this.value)"
+                                    class="w-full px-2 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.tipo)}" placeholder="Ficha RPG, Ilustração..."
+                                    oninput="updateField('comissoes', '${item.id}', 'tipo', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <div class="relative flex items-center">
+                                    <span class="absolute left-2.5 text-xs text-notion-muted pointer-events-none">R$</span>
+                                    <input type="number" step="0.01" min="0" value="${item.valor === '' ? '' : item.valor}" placeholder="0,00"
+                                        oninput="updateField('comissoes', '${item.id}', 'valor', this.value)"
+                                        class="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-right font-medium tabular-nums">
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 bg-emerald-50/30 font-semibold text-notion-sage tabular-nums text-right cell-guardar">
+                                ${formatBRL(guardar)}
+                            </td>
+                            <td class="px-3 py-2 bg-blue-50/30 font-semibold text-notion-blue tabular-nums text-right cell-disponivel">
+                                ${formatBRL(disponivel)}
+                            </td>
+                            <td class="p-1.5">
+                                <select onchange="updateField('comissoes', '${item.id}', 'status', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-full border text-xs font-medium focus:outline-none cursor-pointer ${badgeClass}">
+                                    <option value="Pendente" ${item.status === 'Pendente' ? 'selected' : ''}>Pendente</option>
+                                    <option value="Em andamento" ${item.status === 'Em andamento' ? 'selected' : ''}>Em andamento</option>
+                                    <option value="Concluído" ${item.status === 'Concluído' ? 'selected' : ''}>Concluído</option>
+                                </select>
+                            </td>
+                            <td class="p-1.5 text-center">
+                                <button type="button" onclick="removeRow('comissoes', '${item.id}')" title="Remover comissão"
+                                    class="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    ✕
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (section === 'assinaturas') {
+                tbody.innerHTML = items.map(item => {
+                    const badgeClass = getStatusBadgeClasses(item.status);
+                    return `
+                        <tr data-id="${item.id}" class="hover:bg-neutral-50/80 transition-colors">
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.nome)}" placeholder="Ex: Spotify, Adobe, Roll20..."
+                                    oninput="updateField('assinaturas', '${item.id}', 'nome', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <div class="relative flex items-center">
+                                    <span class="absolute left-2.5 text-xs text-notion-muted pointer-events-none">R$</span>
+                                    <input type="number" step="0.01" min="0" value="${item.valor === '' ? '' : item.valor}" placeholder="0,00"
+                                        oninput="updateField('assinaturas', '${item.id}', 'valor', this.value)"
+                                        class="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-right font-medium tabular-nums">
+                                </div>
+                            </td>
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.cobranca)}" placeholder="Ex: Todo dia 10"
+                                    oninput="updateField('assinaturas', '${item.id}', 'cobranca', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.categoria)}" placeholder="Ex: Software, Streaming..."
+                                    oninput="updateField('assinaturas', '${item.id}', 'categoria', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <select onchange="updateField('assinaturas', '${item.id}', 'status', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-full border text-xs font-medium focus:outline-none cursor-pointer ${badgeClass}">
+                                    <option value="Ativa" ${item.status === 'Ativa' ? 'selected' : ''}>Ativa</option>
+                                    <option value="Cancelada" ${item.status === 'Cancelada' ? 'selected' : ''}>Cancelada</option>
+                                </select>
+                            </td>
+                            <td class="p-1.5 text-center">
+                                <button type="button" onclick="removeRow('assinaturas', '${item.id}')" title="Remover assinatura"
+                                    class="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    ✕
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (section === 'gastos') {
+                tbody.innerHTML = items.map(item => {
+                    const badgeClass = getTipoBadgeClasses(item.tipo);
+                    return `
+                        <tr data-id="${item.id}" class="hover:bg-neutral-50/80 transition-colors">
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.nome)}" placeholder="Ex: Mercado, Internet, Material..."
+                                    oninput="updateField('gastos', '${item.id}', 'nome', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="date" value="${escapeAttr(item.data)}"
+                                    onchange="updateField('gastos', '${item.id}', 'data', this.value)"
+                                    class="w-full px-2 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text">
+                            </td>
+                            <td class="p-1.5">
+                                <input type="text" value="${escapeAttr(item.categoria)}" placeholder="Ex: Alimentação, Contas..."
+                                    oninput="updateField('gastos', '${item.id}', 'categoria', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-xs text-notion-text placeholder:text-neutral-400">
+                            </td>
+                            <td class="p-1.5">
+                                <div class="relative flex items-center">
+                                    <span class="absolute left-2.5 text-xs text-notion-muted pointer-events-none">R$</span>
+                                    <input type="number" step="0.01" min="0" value="${item.valor === '' ? '' : item.valor}" placeholder="0,00"
+                                        oninput="updateField('gastos', '${item.id}', 'valor', this.value)"
+                                        class="w-full pl-8 pr-2.5 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-right font-medium tabular-nums">
+                                </div>
+                            </td>
+                            <td class="p-1.5">
+                                <select onchange="updateField('gastos', '${item.id}', 'tipo', this.value)"
+                                    class="w-full px-2.5 py-1.5 rounded-full border text-xs font-medium focus:outline-none cursor-pointer ${badgeClass}">
+                                    <option value="Fixo" ${item.tipo === 'Fixo' ? 'selected' : ''}>Fixo</option>
+                                    <option value="Variável" ${item.tipo === 'Variável' ? 'selected' : ''}>Variável</option>
+                                </select>
+                            </td>
+                            <td class="p-1.5 text-center">
+                                <button type="button" onclick="removeRow('gastos', '${item.id}')" title="Remover gasto"
+                                    class="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                    ✕
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (section === 'contas') {
+                tbody.innerHTML = items.map(item => `
+                    <tr data-id="${item.id}" class="hover:bg-neutral-50/80 transition-colors">
+                        <td class="p-1.5">
+                            <input type="text" value="${escapeAttr(item.nome)}" placeholder="Ex: Conta bancária, Dinheiro guardado, Carteira..."
+                                oninput="updateField('contas', '${item.id}', 'nome', this.value)"
+                                class="w-full px-3 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-notion-text placeholder:text-neutral-400">
+                        </td>
+                        <td class="p-1.5">
+                            <div class="relative flex items-center">
+                                <span class="absolute left-2.5 text-xs text-notion-muted pointer-events-none">R$</span>
+                                <input type="number" step="0.01" value="${item.valor === '' ? '' : item.valor}" placeholder="0,00"
+                                    oninput="updateField('contas', '${item.id}', 'valor', this.value)"
+                                    class="w-full pl-8 pr-3 py-1.5 rounded-md bg-transparent hover:bg-neutral-100/70 focus:bg-white focus:ring-2 focus:ring-neutral-300 focus:outline-none text-right font-semibold tabular-nums text-notion-slate">
+                            </div>
+                        </td>
+                        <td class="p-1.5 text-center">
+                            <button type="button" onclick="removeRow('contas', '${item.id}')" title="Remover local/conta"
+                                class="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                ✕
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * MOTOR DE CÁLCULOS AUTOMÁTICOS EM TEMPO REAL
+         * ============================================================================
+         */
+        function updateCalculations() {
+            // 1. Entradas de dinheiro (considera status "Recebido" no total consolidado, mas informa pendentes)
+            let totalEntradasRecebidas = 0;
+            let totalEntradasPendentes = 0;
+
+            appState.entradas.forEach(item => {
+                const val = parseFloat(item.valor) || 0;
+                if (item.status === 'Recebido') {
+                    totalEntradasRecebidas += val;
+                } else {
+                    totalEntradasPendentes += val;
+                }
+            });
+
+            const totalGuardarEntradas = totalEntradasRecebidas * 0.60;
+            const totalDisponivelEntradas = totalEntradasRecebidas * 0.40;
+
+            // 2. Controle de Comissões (somatório exclusivo da área de comissões)
+            // Considera como "recebido" as comissões concluídas, e mostra o total geral de todas registradas caso ainda estejam em andamento
+            let comissoesConcluidas = 0;
+            let comissoesTodas = 0;
+
+            appState.comissoes.forEach(item => {
+                const val = parseFloat(item.valor) || 0;
+                comissoesTodas += val;
+                if (item.status === 'Concluído') {
+                    comissoesConcluidas += val;
+                }
+            });
+
+            // Se houver comissões concluídas, exibe as concluídas; caso contrário, se só houver pendentes/em andamento, exibe 0,00 no recebido e o total previsto
+            const baseComissoes = comissoesConcluidas > 0 ? comissoesConcluidas : comissoesTodas;
+            const comissoesGuardar = baseComissoes * 0.60;
+            const comissoesDisponivel = baseComissoes * 0.40;
+
+            document.getElementById('comissoes-total-recebido').textContent = formatBRL(baseComissoes);
+            document.getElementById('comissoes-total-guardar').textContent = formatBRL(comissoesGuardar);
+            document.getElementById('comissoes-total-disponivel').textContent = formatBRL(comissoesDisponivel);
+
+            // 3. Assinaturas (somente status "Ativa")
+            let assinaturasMensal = 0;
+            appState.assinaturas.forEach(item => {
+                if (item.status === 'Ativa') {
+                    assinaturasMensal += parseFloat(item.valor) || 0;
+                }
+            });
+            const assinaturasAnual = assinaturasMensal * 12;
+
+            document.getElementById('assinaturas-total-mensal').textContent = formatBRL(assinaturasMensal);
+            document.getElementById('assinaturas-total-anual').textContent = formatBRL(assinaturasAnual);
+
+            // 4. Saídas e Gastos
+            let totalGastos = 0;
+            appState.gastos.forEach(item => {
+                totalGastos += parseFloat(item.valor) || 0;
+            });
+            document.getElementById('gastos-total').textContent = formatBRL(totalGastos);
+
+            // 5. Meu Dinheiro Total (independente)
+            let totalContas = 0;
+            appState.contas.forEach(item => {
+                totalContas += parseFloat(item.valor) || 0;
+            });
+            document.getElementById('contas-total-geral').textContent = formatBRL(totalContas);
+
+            // 6. Painel Superior: Resumo Financeiro
+            document.getElementById('summary-entradas').textContent = formatBRL(totalEntradasRecebidas);
+            const subEntradas = document.getElementById('summary-entradas-sub');
+            if (totalEntradasPendentes > 0) {
+                subEntradas.textContent = `+ ${formatBRL(totalEntradasPendentes)} pendente(s)`;
+            } else {
+                subEntradas.textContent = 'Apenas status "Recebido"';
+            }
+
+            document.getElementById('summary-guardar').textContent = formatBRL(totalGuardarEntradas);
+            document.getElementById('summary-disponivel').textContent = formatBRL(totalDisponivelEntradas);
+            document.getElementById('summary-gastos').textContent = formatBRL(totalGastos);
+            document.getElementById('summary-assinaturas').textContent = formatBRL(assinaturasMensal);
+            document.getElementById('summary-assinaturas-anual').textContent = `Anual estimado: ${formatBRL(assinaturasAnual)}`;
+            document.getElementById('summary-contas').textContent = formatBRL(totalContas);
+        }
+
+        /**
+         * ============================================================================
+         * EXPORTAR / IMPORTAR BACKUP JSON E LIMPAR DADOS
+         * ============================================================================
+         */
+        function exportData() {
+            try {
+                const dataStr = JSON.stringify(appState, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `controle-financeiro-${getTodayISO()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Backup exportado com sucesso!');
+            } catch (err) {
+                console.error(err);
+                showToast('Não foi possível exportar o arquivo.');
+            }
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (typeof imported !== 'object' || imported === null) {
+                        throw new Error('Formato inválido');
+                    }
+                    appState = {
+                        entradas: Array.isArray(imported.entradas) ? imported.entradas : [],
+                        comissoes: Array.isArray(imported.comissoes) ? imported.comissoes : [],
+                        assinaturas: Array.isArray(imported.assinaturas) ? imported.assinaturas : [],
+                        gastos: Array.isArray(imported.gastos) ? imported.gastos : [],
+                        contas: Array.isArray(imported.contas) ? imported.contas : []
+                    };
+                    saveState();
+                    renderAll();
+                    showToast('Backup restaurado com sucesso!');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Arquivo JSON inválido.');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function clearAllData() {
+            appState = structuredClone(defaultState);
+            saveState();
+            renderAll();
+            closeConfirmModal();
+            showToast('Todos os registros foram limpos.');
+        }
+
+        // Inicialização ao carregar a página
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
